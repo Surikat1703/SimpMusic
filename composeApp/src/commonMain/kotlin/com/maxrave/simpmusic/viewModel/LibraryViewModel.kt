@@ -261,7 +261,9 @@ class LibraryViewModel(
         _youTubeMixForYou.value = LocalResource.Loading()
         viewModelScope.launch {
             playlistRepository.getMixedForYou().collect { res ->
-                if (res is Resource.Error) makeToast(res.message)
+                // Fork: suppress raw API error toasts (e.g. 401 JSON) — the mix shelf simply stays
+                // empty on failure, which the UI already handles with its own empty-state message.
+                // A localised "not logged in" hint is shown by the caller when loggedIn==false.
                 _youTubeMixForYou.value = LocalResource.Success(res.data ?: emptyList())
             }
         }
