@@ -9,6 +9,8 @@ pluginManagement {
         // Fork: the three jitpack jars Gradle refused to fetch through the proxy sit in this local
         // repository on the maintainer's machine. The directory does not exist in CI, so the line
         // is a no-op there and the normal repositories below keep serving those modules.
+        File(rootDir.parentFile, "m2local").takeIf { it.isDirectory }?.let { maven(it.toURI()) }
+        File(rootDir.parentFile, "m2local").takeIf { it.isDirectory }?.let { maven(it.toURI()) }
         File("E:/m2local").takeIf { it.isDirectory }?.let { maven(it.toURI()) }
         maven("https://repo.huaweicloud.com/repository/maven")
         maven("https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins/")
@@ -30,6 +32,8 @@ dependencyResolutionManagement {
         // Fork: the three jitpack jars Gradle refused to fetch through the proxy sit in this local
         // repository on the maintainer's machine. The directory does not exist in CI, so the line
         // is a no-op there and the normal repositories below keep serving those modules.
+        File(rootDir.parentFile, "m2local").takeIf { it.isDirectory }?.let { maven(it.toURI()) }
+        File(rootDir.parentFile, "m2local").takeIf { it.isDirectory }?.let { maven(it.toURI()) }
         File("E:/m2local").takeIf { it.isDirectory }?.let { maven(it.toURI()) }
         maven("https://repo.huaweicloud.com/repository/maven")
         maven("https://mirrors.cloud.tencent.com/nexus/repository/gradle-plugins/")
