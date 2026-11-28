@@ -720,7 +720,7 @@ fun barBlurStyle(
     tintAlpha: Float,
 ): HazeBlurStyle =
     HazeBlurStyle {
-        blurRadius(24.dp)
+        blurRadius(12.dp)
         backgroundColor(tint)
         colorEffects(listOf(HazeColorEffect.tint(tint.copy(alpha = tintAlpha))))
         fallbackColorEffect(HazeColorEffect.tint(tint.copy(alpha = 1f)))
@@ -730,7 +730,10 @@ fun barBlurStyle(
 @Composable
 fun ultraThinBarStyle(): HazeBlurStyle {
     val surface = MaterialTheme.colorScheme.surface
-    return HazeMaterials.ultraThin(surface).then { fallbackColorEffect(HazeColorEffect.tint(surface)) }
+    return HazeMaterials.ultraThin(surface).then {
+        blurRadius(12.dp)
+        fallbackColorEffect(HazeColorEffect.tint(surface))
+    }
 }
 
 /**

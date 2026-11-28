@@ -137,10 +137,7 @@ fun LibraryItem(
                             .height(35.dp)
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .weight(1f)
-                            .basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                animationMode = MarqueeAnimationMode.Immediately,
-                            ).focusable(),
+                            .basicMarquee(iterations = 0),
                 )
             }
             Crossfade(targetState = state.isLoading, label = "Loading") { isLoading ->
@@ -309,10 +306,7 @@ fun LibraryItem(
                                                     .fillMaxWidth()
                                                     .wrapContentHeight(
                                                         align = Alignment.CenterVertically,
-                                                    ).basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                    ).focusable(),
+                                                    ).basicMarquee(iterations = 0),
                                         )
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             androidx.compose.animation.AnimatedVisibility(visible = song.isExplicit) {
@@ -333,10 +327,7 @@ fun LibraryItem(
                                                         .weight(1f)
                                                         .wrapContentHeight(
                                                             align = Alignment.CenterVertically,
-                                                        ).basicMarquee(
-                                                            iterations = Int.MAX_VALUE,
-                                                            animationMode = MarqueeAnimationMode.Immediately,
-                                                        ).focusable(),
+                                                        ).basicMarquee(iterations = 0),
                                             )
                                         }
                                         Spacer(Modifier.height(8.dp))

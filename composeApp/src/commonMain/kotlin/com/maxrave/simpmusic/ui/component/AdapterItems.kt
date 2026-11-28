@@ -797,11 +797,7 @@ fun HomeItemContentPlaylist(
                 modifier =
                     textWidth
                         .wrapContentHeight(align = Alignment.CenterVertically)
-                        .basicMarquee(
-                            initialDelayMillis = 2000,
-                            repeatDelayMillis = 2000,
-                            velocity = 25.dp,
-                        ),
+                        .basicMarquee(iterations = 0),
             )
         }
     }
@@ -876,51 +872,34 @@ fun QuickPicksItem(
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .padding(
                                 bottom = 3.dp,
-                            ).basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                initialDelayMillis = 2000,
-                                repeatDelayMillis = 2000,
-                                velocity = 25.dp,
                             ),
                 )
-                val subtitleRowState = rememberLazyListState()
-                LazyRow(
-                    modifier = Modifier.mouseDragScroll(subtitleRowState),
-                    state = subtitleRowState,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    item {
-                        androidx.compose.animation.AnimatedVisibility(visible = data.isExplicit == true) {
-                            ExplicitBadge(
-                                modifier =
-                                    Modifier
-                                        .size(20.dp)
-                                        .padding(end = 4.dp)
-                                        .weight(1f),
-                            )
-                        }
-                    }
-                    if (data.isLive) {
-                        item { LiveBadge(modifier = Modifier.padding(end = 6.dp)) }
-                    }
-                    item {
-                        Text(
-                            text = data.artists.toListName().connectArtists(),
-                            style = typo().bodySmall,
-                            minLines = 1,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    if (data.isExplicit == true) {
+                        ExplicitBadge(
                             modifier =
                                 Modifier
-                                    .fillMaxWidth()
-                                    .wrapContentHeight(align = Alignment.CenterVertically)
-                                    .basicMarquee(
-                                        initialDelayMillis = 2000,
-                                        repeatDelayMillis = 2000,
-                                        velocity = 25.dp,
-                                    ),
+                                    .size(20.dp)
+                                    .padding(end = 4.dp),
                         )
                     }
+                    if (data.isLive) {
+                        LiveBadge(modifier = Modifier.padding(end = 6.dp))
+                    }
+                    Text(
+                        text = data.artists.toListName().connectArtists(),
+                        style = typo().bodySmall,
+                        minLines = 1,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .wrapContentHeight(align = Alignment.CenterVertically),
+                    )
                 }
             }
         }
@@ -1026,11 +1005,7 @@ fun HomeItemSong(
                     modifier =
                         textWidth
                             .wrapContentHeight(align = Alignment.CenterVertically)
-                            .basicMarquee(
-                                initialDelayMillis = 2000,
-                                repeatDelayMillis = 2000,
-                                velocity = 25.dp,
-                            ).padding(vertical = 3.dp),
+                            .basicMarquee(iterations = 0).padding(vertical = 3.dp),
                 )
             }
         }
@@ -1128,11 +1103,7 @@ fun HomeItemVideo(
                         Modifier
                             .weight(1f)
                             .wrapContentHeight(align = Alignment.CenterVertically)
-                            .basicMarquee(
-                                initialDelayMillis = 2000,
-                                repeatDelayMillis = 2000,
-                                velocity = 25.dp,
-                            ),
+                            .basicMarquee(iterations = 0),
                 )
             }
         }
@@ -1231,11 +1202,7 @@ fun HomeItemArtist(
                 modifier =
                     textWidth
                         .wrapContentHeight(align = Alignment.CenterVertically)
-                        .basicMarquee(
-                            initialDelayMillis = 2000,
-                            repeatDelayMillis = 2000,
-                            velocity = 25.dp,
-                        ),
+                        .basicMarquee(iterations = 0),
             )
         }
     }
@@ -1370,11 +1337,7 @@ fun ItemVideoChart(
                             Modifier
                                 .width(210.dp)
                                 .wrapContentHeight(align = Alignment.CenterVertically)
-                                .basicMarquee(
-                                    initialDelayMillis = 2000,
-                                    repeatDelayMillis = 2000,
-                                    velocity = 25.dp,
-                                ).padding(vertical = 3.dp),
+                                .basicMarquee(iterations = 0).padding(vertical = 3.dp),
                     )
                 }
             }
@@ -1473,11 +1436,7 @@ fun ItemArtistChart(
                     modifier =
                         Modifier
                             .wrapContentHeight(align = Alignment.CenterVertically)
-                            .basicMarquee(
-                                initialDelayMillis = 2000,
-                                repeatDelayMillis = 2000,
-                                velocity = 25.dp,
-                            ),
+                            .basicMarquee(iterations = 0),
                 )
             }
         }
@@ -1580,11 +1539,7 @@ fun ItemTrackChart(
                         Modifier
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
-                            .basicMarquee(
-                                initialDelayMillis = 2000,
-                                repeatDelayMillis = 2000,
-                                velocity = 25.dp,
-                            ),
+                            .basicMarquee(iterations = 0),
                 )
             }
         }

@@ -95,6 +95,8 @@ fun AmbientThemeGlow(
     }
 }
 
+private val sharedAmbientCioClient by lazy { HttpClient(CIO) }
+
 /**
  * The dominant colour of the now-playing artwork, for feeding [AmbientThemeGlow]'s tint.
  *
@@ -106,7 +108,7 @@ fun AmbientThemeGlow(
  */
 @Composable
 fun rememberNowPlayingGlowTint(thumbnailUrl: String?): Color? {
-    val networkLoader = rememberNetworkLoader(HttpClient(CIO))
+    val networkLoader = rememberNetworkLoader(sharedAmbientCioClient)
     val dominantColorState =
         rememberDominantColorState(
             defaultColor = Color.Unspecified,

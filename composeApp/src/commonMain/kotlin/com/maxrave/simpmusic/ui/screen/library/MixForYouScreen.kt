@@ -96,6 +96,8 @@ import simpmusic.composeapp.generated.resources.view_count
  * therefore a one-line diff against upstream) and is reached from that tab's header button via
  * `MixForYouOriginalDestination`.
  */
+private val sharedMixForYouCioClient by lazy { HttpClient(CIO) }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MixForYouOriginalScreen(
@@ -197,7 +199,7 @@ fun MixForYouOriginalScreen(
         }
     var topHeaderColor by remember { mutableStateOf(backgroundColor) }
     val animatedColor by animateColorAsState(topHeaderColor, tween(500))
-    val networkLoader = rememberNetworkLoader(HttpClient(CIO))
+    val networkLoader = rememberNetworkLoader(sharedMixForYouCioClient)
     val dominantColorState =
         rememberDominantColorState(
             defaultColor = backgroundColor,
