@@ -21,10 +21,12 @@ import coil3.request.crossfade
 import com.maxrave.common.AppIdentity
 import com.maxrave.data.di.loader.loadAllModules
 import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.domain.repository.LibrarySyncPhoneRepository
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.di.viewModelModule
 import com.maxrave.simpmusic.service.backup.AutoBackupScheduler
 import com.maxrave.simpmusic.service.mymix.MyMixCacheScheduler
+import com.maxrave.simpmusic.service.sync.LibrarySyncScheduler
 import com.maxrave.simpmusic.utils.NetworkFirstInterceptor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,11 +41,13 @@ import okio.Path.Companion.toOkioPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import org.koin.core.component.inject
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 import org.simpmusic.crashlytics.configCrashlytics
+import org.simpmusic.discord.configDiscord
 import org.simpmusic.lastfm.configLastfm
 import java.io.File
 import java.lang.reflect.Field
@@ -66,6 +70,8 @@ class SimpMusicApplication :
         Logger.enableFileLogging(File(filesDir, "logs").path)
         configCrashlytics(this, BuildKonfig.sentryDsn)
         configLastfm(BuildKonfig.lastfmApiKey, BuildKonfig.lastfmSecret)
+        // Before Koin: DiscordRepository is created at start and reads which login this build uses.
+        configDiscord(BuildKonfig.discordClientId)
         startKoin {
             androidLogger(level = Level.ERROR)
             androidContext(this@SimpMusicApplication)
@@ -111,6 +117,12 @@ class SimpMusicApplication :
                 dataStoreManager.setLocalTrackingEnabled(true)
                 dataStoreManager.putString(FORK_LOCAL_TRACKING_DEFAULT, "1")
             }
+        }
+
+        val librarySyncScheduler = LibrarySyncScheduler(this, get<LibrarySyncPhoneRepository>())
+        applicationScope.launch {
+            delay(15000)
+            librarySyncScheduler.observeAndSchedule()
         }
 
         CaocConfig.Builder

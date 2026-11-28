@@ -17,7 +17,9 @@ android {
     val abis = arrayOf("arm64-v8a")
 
     namespace = "com.maxrave.simpmusic"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     signingConfigs {
         create("apktoolm") {
