@@ -275,7 +275,7 @@ class MyMixCacheWorker(
         val picked = dataStoreManager.getString(MyMixPrefs.MOOD_ID).first()
         if (!picked.isNullOrEmpty()) return picked
 
-        val mixes = playlistRepository.getMixedForYou().firstOrNull().orEmpty()
+        val mixes = playlistRepository.getMixedForYou().firstOrNull()?.data.orEmpty()
         // Fork: the personal mix is now titled "My Mix 1" / "Мой микс 1" — it outranks "super".
         return mixes.firstOrNull {
             it.title.contains("mix 1", ignoreCase = true) || it.title.contains("микс 1", ignoreCase = true)
