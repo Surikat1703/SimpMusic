@@ -204,36 +204,43 @@ class PlaylistViewModel(
         id: String,
         cachedIds: List<String> = emptyList(),
     ): List<Track> {
-        val cached = cachedIds.ifEmpty { playlistRepository.getPlaylist(id).firstOrNull()?.tracks.orEmpty() }
+        val rawCached = cachedIds.ifEmpty { playlistRepository.getPlaylist(id).firstOrNull()?.tracks.orEmpty() }
+        if (id.isLikedPlaylist()) {
+            // Fork: the Liked list must contain ONLY tracks from the YouTube
+            // Liked playlist or locally liked songs — never stale unliked downloads
+            // that may have been persisted into playlistEntity.tracks in earlier builds.
+            val liked = songRepository.getLikedSongs().firstOrNull().orEmpty()
+            val likedIds = liked.map { it.videoId }.toSet()
+            val ytLikedIds =
+                runCatching {
+                    dataStoreManager.getString(MyMixPrefs.YT_LIKED_IDS).firstOrNull().orEmpty()
+                        .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                }.getOrDefault(emptySet())
+            val trustedIds = likedIds + ytLikedIds
+            val filteredCached =
+                if (ytLikedIds.isNotEmpty()) {
+                    rawCached.filter { it in trustedIds }
+                } else {
+                    rawCached
+                }
+            val fromCache =
+                if (filteredCached.isNotEmpty()) {
+                    songRepository.getSongsByListVideoId(filteredCached).firstOrNull().orEmpty()
+                } else {
+                    emptyList()
+                }
+            val downloaded =
+                songRepository.getDownloadedSongs().firstOrNull().orEmpty()
+                    .filter { it.videoId in trustedIds }
+            return (fromCache + liked + downloaded).distinctBy { it.videoId }.map { it.toTrack() }
+        }
         val fromCache =
-            if (cached.isNotEmpty()) {
-                songRepository.getSongsByListVideoId(cached).firstOrNull().orEmpty()
+            if (rawCached.isNotEmpty()) {
+                songRepository.getSongsByListVideoId(rawCached).firstOrNull().orEmpty()
             } else {
                 emptyList()
             }
-        val extras =
-            if (id.isLikedPlaylist()) {
-                // Fork: the Liked list must contain ONLY tracks from the YouTube
-                // Liked playlist — never the whole downloaded library (mix cache
-                // and other playlists included). Extras are the locally liked
-                // songs plus downloads that are also liked or were seen in a
-                // persisted YouTube-Liked fetch (for VPN cases when the live
-                // fetch of the account list fails).
-                val liked = songRepository.getLikedSongs().firstOrNull().orEmpty()
-                val likedIds = liked.map { it.videoId }.toSet()
-                val ytLikedIds =
-                    runCatching {
-                        dataStoreManager.getString(MyMixPrefs.YT_LIKED_IDS).firstOrNull().orEmpty()
-                            .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                    }.getOrDefault(emptySet())
-                val downloaded =
-                    songRepository.getDownloadedSongs().firstOrNull().orEmpty()
-                        .filter { it.videoId in likedIds || it.videoId in ytLikedIds }
-                liked + downloaded
-            } else {
-                emptyList()
-            }
-        return (fromCache + extras).distinctBy { it.videoId }.map { it.toTrack() }
+        return fromCache.distinctBy { it.videoId }.map { it.toTrack() }
     }
 
     private fun loadLocalFirst(id: String) {
@@ -564,20 +571,26 @@ class PlaylistViewModel(
                     // entity's track ids can be stale or partial (continuation never
                     // fetched, rows never inserted), while loadLocalFirst above may
                     // already hold liked/downloaded extras — mirror the online merge.
-                    val cachedIds = playlistEntity.tracks.orEmpty()
-                    val resolved =
-                        if (cachedIds.isNotEmpty()) {
-                            songRepository
-                                .getSongsByListVideoId(cachedIds)
-                                .singleOrNull()
-                                .orEmpty()
-                                .map { it.toTrack() }
-                        } else {
-                            emptyList()
-                        }
-                    val resolvedIds = resolved.map { it.videoId }.toSet()
-                    val local = localTracksFor(id).filter { it.videoId !in resolvedIds }
-                    _tracks.value = resolved + local
+                    // For Liked Music, filter stale cache IDs via localTracksFor so
+                    // unliked downloads persisted by older builds never leak back in.
+                    if (id.isLikedPlaylist()) {
+                        _tracks.value = localTracksFor(id, playlistEntity.tracks.orEmpty())
+                    } else {
+                        val cachedIds = playlistEntity.tracks.orEmpty()
+                        val resolved =
+                            if (cachedIds.isNotEmpty()) {
+                                songRepository
+                                    .getSongsByListVideoId(cachedIds)
+                                    .singleOrNull()
+                                    .orEmpty()
+                                    .map { it.toTrack() }
+                            } else {
+                                emptyList()
+                            }
+                        val resolvedIds = resolved.map { it.videoId }.toSet()
+                        val local = localTracksFor(id).filter { it.videoId !in resolvedIds }
+                        _tracks.value = resolved + local
+                    }
                     _tracksListState.value = ListState.PAGINATION_EXHAUST
                     if (playlistEntity.downloadState != STATE_DOWNLOADED) {
                         checkDownloadedPlaylist =
