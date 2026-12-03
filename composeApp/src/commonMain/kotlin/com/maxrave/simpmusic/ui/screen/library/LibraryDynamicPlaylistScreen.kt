@@ -192,9 +192,20 @@ fun LibraryDynamicPlaylistScreen(
         parsed.topListRange()?.let { (start, end) -> analyticsViewModel.showRange(start, end) }
     }
 
-    // Keyed on the downloaded list as well: a download removed while searching has to leave the
-    // filtered list too, not only the full one.
-    LaunchedEffect(query, downloaded) {
+    // Keyed on all source lists as well: a like/download change while searching has to update
+    // the filtered list too, not only the full one.
+    LaunchedEffect(
+        query,
+        favorite,
+        followed,
+        mostPlayed,
+        downloaded,
+        cached,
+        replayMix,
+        monthlyRecap,
+        artistLiked,
+        analyticsUIState,
+    ) {
         tempFavorite = favorite.filter { it.matches(query) }
         tempFollowed = followed.filter { it.name.contains(query, ignoreCase = true) }
         tempMostPlayed = mostPlayed.filter { it.matches(query) }

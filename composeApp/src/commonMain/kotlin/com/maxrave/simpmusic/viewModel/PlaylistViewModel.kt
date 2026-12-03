@@ -101,6 +101,7 @@ class PlaylistViewModel(
 
     private var playlistEntityJob: Job? = null
     private var newUpdateJob: Job? = null
+    private var fetchedOnlineTracks: List<Track> = emptyList()
     private var checkDownloadedPlaylist: Job? = null
 
     init {
@@ -190,6 +191,7 @@ class PlaylistViewModel(
         _listColors.value = emptyList()
         checkDownloadedPlaylist?.cancel()
         checkDownloadedPlaylist = null
+        fetchedOnlineTracks = emptyList()
     }
 
     /**
@@ -355,16 +357,36 @@ class PlaylistViewModel(
                                 // the screen, and songs missing from it are appended, not lost.
                                 val fetched = data.first.tracks
                                 if (fetched.isNotEmpty()) {
-                                    val fetchedIds = fetched.map { it.videoId }.toSet()
-                                    val local = localTracksFor(id).filter { it.videoId !in fetchedIds }
-                                    _tracks.value = fetched + local
-                                    if (id.isLikedPlaylist()) {
-                                        viewModelScope.launch(Dispatchers.IO) {
-                                            runCatching {
-                                                val existingIds = dataStoreManager.getString(MyMixPrefs.YT_LIKED_IDS).firstOrNull().orEmpty()
-                                                    .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                                                val combined = (existingIds + fetchedIds).toList()
-                                                dataStoreManager.putString(MyMixPrefs.YT_LIKED_IDS, combined.joinToString(","))
+                                    fetchedOnlineTracks = fetched.distinctBy { it.videoId }
+                                    val fetchedIds = fetchedOnlineTracks.map { it.videoId }.toSet()
+                                    if (data.second.isNullOrEmpty()) {
+                                        val localLikedOnly =
+                                            if (id.isLikedPlaylist()) {
+                                                songRepository.getLikedSongs().firstOrNull().orEmpty()
+                                                    .filter { it.videoId !in fetchedIds }
+                                                    .map { it.toTrack() }
+                                            } else {
+                                                emptyList()
+                                            }
+                                        _tracks.value = (fetchedOnlineTracks + localLikedOnly).distinctBy { it.videoId }
+                                        if (id.isLikedPlaylist()) {
+                                            viewModelScope.launch(Dispatchers.IO) {
+                                                runCatching {
+                                                    dataStoreManager.putString(MyMixPrefs.YT_LIKED_IDS, fetchedIds.joinToString(","))
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        val local = localTracksFor(id).filter { it.videoId !in fetchedIds }
+                                        _tracks.value = fetchedOnlineTracks + local
+                                        if (id.isLikedPlaylist()) {
+                                            viewModelScope.launch(Dispatchers.IO) {
+                                                runCatching {
+                                                    val existingIds = dataStoreManager.getString(MyMixPrefs.YT_LIKED_IDS).firstOrNull().orEmpty()
+                                                        .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                                                    val combined = (existingIds + fetchedIds).toList()
+                                                    dataStoreManager.putString(MyMixPrefs.YT_LIKED_IDS, combined.joinToString(","))
+                                                }
                                             }
                                         }
                                     }
@@ -407,35 +429,60 @@ class PlaylistViewModel(
                                 it.toSongEntity().copy(inLibrary = Config.REMOVED_SONG_DATE_TIME)
                             }
                             songRepository.insertSongs(entities)
-                        }
-                        _tracks.update {
-                            val newList = it.toMutableList()
-                            newList.addAll(newTracks)
-                            newList
-                        }
-                        if (newTracks.isNotEmpty()) {
-                            val currentTracks = _tracks.value
-                            _playlistEntity.value?.let { entity ->
-                                val updated = entity.copy(
-                                    tracks = currentTracks.toListVideoId(),
-                                    trackCount = currentTracks.size,
-                                )
-                                _playlistEntity.value = updated
-                                playlistRepository.insertAndReplacePlaylist(updated)
-                            }
-                            if (playlistId.isLikedPlaylist()) {
-                                runCatching {
-                                    val newIds = newTracks.map { it.videoId }
-                                    val existing = dataStoreManager.getString(MyMixPrefs.YT_LIKED_IDS).firstOrNull().orEmpty()
-                                        .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                                    dataStoreManager.putString(MyMixPrefs.YT_LIKED_IDS, (existing + newIds).joinToString(","))
-                                }
-                            }
+                            fetchedOnlineTracks = (fetchedOnlineTracks + newTracks).distinctBy { it.videoId }
                         }
                         if (res.second.isNullOrEmpty()) {
+                            if (res.first != null && fetchedOnlineTracks.isNotEmpty()) {
+                                val fetchedIds = fetchedOnlineTracks.map { it.videoId }.toSet()
+                                val localLikedOnly =
+                                    if (playlistId.isLikedPlaylist()) {
+                                        songRepository.getLikedSongs().firstOrNull().orEmpty()
+                                            .filter { it.videoId !in fetchedIds }
+                                            .map { it.toTrack() }
+                                    } else {
+                                        emptyList()
+                                    }
+                                val finalTracks = (fetchedOnlineTracks + localLikedOnly).distinctBy { it.videoId }
+                                _tracks.value = finalTracks
+                                _playlistEntity.value?.let { entity ->
+                                    val updated = entity.copy(
+                                        tracks = finalTracks.toListVideoId(),
+                                        trackCount = finalTracks.size,
+                                    )
+                                    _playlistEntity.value = updated
+                                    playlistRepository.insertAndReplacePlaylist(updated)
+                                }
+                                if (playlistId.isLikedPlaylist()) {
+                                    runCatching {
+                                        dataStoreManager.putString(MyMixPrefs.YT_LIKED_IDS, fetchedIds.joinToString(","))
+                                    }
+                                }
+                            }
                             _continuation.value = null
                             _tracksListState.value = ListState.PAGINATION_EXHAUST
                         } else {
+                            if (newTracks.isNotEmpty()) {
+                                _tracks.update { current ->
+                                    (fetchedOnlineTracks + current.filter { t -> fetchedOnlineTracks.none { it.videoId == t.videoId } }).distinctBy { it.videoId }
+                                }
+                                val currentTracks = _tracks.value
+                                _playlistEntity.value?.let { entity ->
+                                    val updated = entity.copy(
+                                        tracks = currentTracks.toListVideoId(),
+                                        trackCount = currentTracks.size,
+                                    )
+                                    _playlistEntity.value = updated
+                                    playlistRepository.insertAndReplacePlaylist(updated)
+                                }
+                                if (playlistId.isLikedPlaylist()) {
+                                    runCatching {
+                                        val newIds = newTracks.map { it.videoId }
+                                        val existing = dataStoreManager.getString(MyMixPrefs.YT_LIKED_IDS).firstOrNull().orEmpty()
+                                            .split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                                        dataStoreManager.putString(MyMixPrefs.YT_LIKED_IDS, (existing + newIds).joinToString(","))
+                                    }
+                                }
+                            }
                             _continuation.value = res.second
                             _tracksListState.value = ListState.IDLE
                         }
